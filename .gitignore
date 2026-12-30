@@ -15,3 +15,21 @@ build/
 dist/
 *.egg-info/
 .pytest_cache/
+# Temporary files
+_scratch/
+
+# Uploaded reports
+report-generator/uploads/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Installer files
+*.exe
+*.msi
+
+
+# Environment files
+.env
+.venv/
