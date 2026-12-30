@@ -1,0 +1,27 @@
+{
+  "filename": "sample_tasks.csv",
+  "title": "Orders Platform \u2013 Status",
+  "period": "Week 52",
+  "as_of": "2026-12-29",
+  "mapping": {
+    "task": "Task Name",
+    "status": "Status",
+    "owner": "Assigned To",
+    "workstream": "Workstream",
+    "priority": "Priority",
+    "due": "Due Date",
+    "progress": "% Complete",
+    "notes": "Comments"
+  },
+  "suggested": {
+    "task": "Task Name",
+    "status": "Status",
+    "owner": "Assigned To",
+    "workstream": "Workstream",
+    "priority": "Priority",
+    "due": "Due Date",
+    "progress": "% Complete",
+    "notes": "Comments"
+  },
+  "dayfirst": false
+}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }}{% endblock %}
+{% block actions %}
+  <nav class="actions">
+    <a class="btn" href="{{ url_for('map_columns', job_id=job_id) }}">Edit columns</a>
+    <a class="btn" href="{{ url_for('download_excel', job_id=job_id) }}">Download Excel</a>
+    <a class="btn primary" href="{{ url_for('download_pdf', job_id=job_id) }}">Download PDF</a>
+  </nav>
+{% endblock %}
+
+{% macro status_cell(status) -%}
+  <td><span class="status-pill" style="--c: {{ status_colors[status] }}">{{ status }}</span></td>
+{%- endmacro %}
+
+{% macro task_table(rows, extra_header=none, extra=none) %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Task</th>
+      {% if r.has.owner %}<th>Owner</th>{% endif %}
+      <th>Status</th>
+      {% if r.has.priority %}<th>Priority</th>{% endif %}
+      {% if r.has.due %}<th>Due</th>{% endif %}
+      {% if extra_header %}<th class="num">{{ extra_header }}</th>{% endif %}
+      {% if r.has.notes %}<th>Notes</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for _, t in rows.iterrows() %}
+      <tr>
+        <td>{{ t.task }}</td>
+        {% if r.has.owner %}<td>{{ t.owner or "Unassigned" }}</td>{% endif %}
+        {{ status_cell(t.status) }}
+        {% if r.has.priority %}<td>{{ t.priority }}</td>{% endif %}
+        {% if r.has.due %}<td class="nowrap">{{ t.due | fmt_date }}</td>{% endif %}
+        {% if extra_header %}<td class="num">{{ extra(t) }}</td>{% endif %}
+        {% if r.has.notes %}<td class="notes">{{ t.notes }}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endmacro %}
+
+{% macro breakdown(table, label) %}
+  {% set statuses = table.columns | list | select("in", status_colors) | list %}
+  {% set max_total = table["Total"].max() or 1 %}
+  <ul class="legend">
+    {% for s in statuses %}<li><span class="swatch" style="--c: {{ status_colors[s] }}"></span>{{ s }}</li>{% endfor %}
+  </ul>
+  <div class="stack-chart" role="img" aria-label="Tasks by {{ label | lower }} and status; full numbers in the table below">
+    {% for name, row in table.head(15).iterrows() %}
+      <div class="stack-row">
+        <span class="stack-label" title="{{ name }}">{{ name }}</span>
+        <span class="stack-track">
+          <span class="stack-bar" style="width: {{ 100 * row['Total'] / max_total }}%">
+            {% for s in statuses %}{% if row[s] %}
+              <span class="seg" style="flex: {{ row[s] }}; --c: {{ status_colors[s] }}" tabindex="0"
+                    data-tip="{{ name }} · {{ s }}: {{ row[s] }} of {{ row['Total'] }}"></span>
+            {% endif %}{% endfor %}
+          </span>
+          <span class="stack-value">{{ row["Total"] }}</span>
+        </span>
+      </div>
+    {% endfor %}
+  </div>
+  <details class="table-toggle">
+    <summary>Show table</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>{{ label }}</th>{% for c in table.columns %}<th class="num">{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for name, row in table.iterrows() %}
+            <tr><td>{{ name }}</td>{% for c in table.columns %}<td class="num">{{ row[c] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+{% endmacro %}
+
+{% block content %}
+<article class="report">
+  <header class="report-head">
+    <h1>{{ r.title }}</h1>
+    <p class="muted">{% if r.period %}{{ r.period }} · {% endif %}Status as of {{ r.as_of | fmt_date }}</p>
+  </header>
+
+  <div class="health health-{{ r.health | lower }}" style="--c: {{ health_colors[r.health] }}">
+    <span class="health-icon" aria-hidden="true"></span>
+    <strong>Overall health: {{ r.health }}</strong>
+    <span class="muted">{{ r.health_reason }}</span>
+  </div>
+
+  {% set k = r.kpis %}
+  <div class="tiles">
+    <div class="tile hero">
+      <span class="tile-value">{{ k.completion_pct }}%</span>
+      <span class="tile-label">Complete ({{ k.done }} of {{ k.total }})</span>
+      <span class="meter" aria-hidden="true"><span style="width: {{ k.completion_pct }}%"></span></span>
+    </div>
+    <div class="tile"><span class="tile-value">{{ k.in_progress }}</span><span class="tile-label">In progress</span></div>
+    <div class="tile"><span class="tile-value">{{ k.blocked }}</span><span class="tile-label">Blocked</span></div>
+    {% if r.has.due %}
+      <div class="tile"><span class="tile-value">{{ k.overdue }}</span><span class="tile-label">Overdue</span></div>
+      <div class="tile"><span class="tile-value">{{ k.due_soon }}</span><span class="tile-label">Due in {{ due_soon_days }} days</span></div>
+    {% endif %}
+    {% if k.avg_progress is not none %}
+      <div class="tile"><span class="tile-value">{{ k.avg_progress }}%</span><span class="tile-label">Avg. progress</span></div>
+    {% endif %}
+  </div>
+
+  <section class="card">
+    <h2>Highlights</h2>
+    <ul class="highlights">{% for h in r.highlights %}<li>{{ h }}</li>{% endfor %}</ul>
+  </section>
+
+  <section class="card">
+    <h2>Status breakdown</h2>
+    {% set max_count = r.status_counts | map(attribute=1) | max %}
+    <div class="bar-chart" role="img" aria-label="Tasks by status">
+      {% for status, n in r.status_counts %}
+        <div class="bar-row">
+          <span class="bar-label">{{ status }}</span>
+          <span class="bar-track">
+            <span class="bar" style="width: {{ 100 * n / max_count }}%; --c: {{ status_colors[status] }}" tabindex="0"
+                  data-tip="{{ status }}: {{ n }} tasks ({{ (100 * n / k.total) | round | int }}%)"></span>
+            <span class="bar-value">{{ n }} <span class="muted">({{ (100 * n / k.total) | round | int }}%)</span></span>
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if r.by_owner is not none %}
+    <section class="card"><h2>Workload by owner</h2>{{ breakdown(r.by_owner, "Owner") }}</section>
+  {% endif %}
+  {% if r.by_workstream is not none %}
+    <section class="card"><h2>Progress by workstream</h2>{{ breakdown(r.by_workstream, "Workstream") }}</section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Blocked <span class="count">{{ r.blocked | length }}</span></h2>
+    {% if r.blocked | length %}{{ task_table(r.blocked) }}{% else %}<p class="muted">Nothing is blocked.</p>{% endif %}
+  </section>
+
+  {% if r.has.due %}
+    <section class="card">
+      <h2>Overdue <span class="count">{{ r.overdue | length }}</span></h2>
+      {% if r.overdue | length %}
+        {{ task_table(r.overdue, "Days late", days_late) }}
+      {% else %}<p class="muted">Nothing is overdue.</p>{% endif %}
+    </section>
+    <section class="card">
+      <h2>Due in the next {{ due_soon_days }} days <span class="count">{{ r.upcoming | length }}</span></h2>
+      {% if r.upcoming | length %}
+        {% if r.has.progress %}{{ task_table(r.upcoming, "% done", progress) }}{% else %}{{ task_table(r.upcoming) }}{% endif %}
+      {% else %}<p class="muted">Nothing is due in the next {{ due_soon_days }} days.</p>{% endif %}
+    </section>
+  {% endif %}
+
+  {% if r.by_priority %}
+    <section class="card">
+      <h2>By priority</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Priority</th><th class="num">Total</th><th class="num">Open</th><th class="num">Overdue</th></tr></thead>
+          <tbody>
+            {% for name, total, open, overdue in r.by_priority %}
+              <tr><td>{{ name }}</td><td class="num">{{ total }}</td><td class="num">{{ open }}</td><td class="num">{{ overdue }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <details>
+      <summary><h2 class="inline">All tasks <span class="count">{{ r.tasks | length }}</span></h2></summary>
+      {{ task_table(r.tasks) }}
+    </details>
+  </section>
+
+  <p class="muted small">Generated {{ r.generated_at.strftime("%d %b %Y %H:%M") }}.
+    Health: Red if ≥10% of tasks are blocked or ≥20% are overdue; Amber if anything is blocked or ≥5% is overdue.</p>
+</article>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<script>
+  // Shared hover/focus tooltip for chart marks.
+  const tip = document.getElementById("tooltip");
+  function show(el) {
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+    const b = el.getBoundingClientRect();
+    tip.style.left = `${b.left + b.width / 2 + window.scrollX}px`;
+    tip.style.top = `${b.top + window.scrollY - 8}px`;
+  }
+  document.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mouseenter", () => show(el));
+    el.addEventListener("focus", () => show(el));
+    el.addEventListener("mouseleave", () => tip.hidden = true);
+    el.addEventListener("blur", () => tip.hidden = true);
+  });
+</script>
+{% endblock %}

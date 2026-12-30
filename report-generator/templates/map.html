@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Map columns · {{ meta.title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Match your columns</h1>
+  <p class="muted">{{ meta.filename }} · {{ row_count }} rows. We've guessed the matches; adjust any that are wrong.</p>
+
+  <form method="post" class="form">
+    <div class="mapping">
+      {% for key, label, required, _aliases in fields %}
+        <label>{{ label }}{% if required %} <span class="req">*</span>{% endif %}
+          <select name="{{ key }}" {% if required %}required{% endif %}>
+            <option value="">{% if required %}Select a column…{% else %}(not used){% endif %}</option>
+            {% for c in columns %}
+              <option value="{{ c }}" {% if current.get(key) == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      {% endfor %}
+    </div>
+    <label class="check">
+      <input type="checkbox" name="dayfirst" value="1" {% if meta.dayfirst %}checked{% endif %}>
+      Dates are day-first (31/12/2026) rather than month-first (12/31/2026)
+    </label>
+    <button type="submit" class="btn primary">Generate report</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>First rows of your file</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in preview %}
+          <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

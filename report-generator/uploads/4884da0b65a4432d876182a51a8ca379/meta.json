@@ -1,0 +1,21 @@
+{
+  "filename": "min.xlsx",
+  "title": "Project Status Report",
+  "period": "",
+  "as_of": "2026-12-29",
+  "mapping": {
+    "task": "Title",
+    "status": "State",
+    "owner": null,
+    "workstream": null,
+    "priority": null,
+    "due": null,
+    "progress": null,
+    "notes": null
+  },
+  "suggested": {
+    "task": "Title",
+    "status": "State"
+  },
+  "dayfirst": false
+}

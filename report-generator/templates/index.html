@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create a status report</h1>
+  <p class="muted">Upload a task list exported from Excel, Jira, Azure DevOps, Planner, or any
+    tracker. You'll confirm which columns to use, then preview the report and download it as PDF or Excel.</p>
+
+  <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" class="form">
+    <label>Task list file <span class="muted">({{ allowed }})</span>
+      <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
+    </label>
+    <label>Report title
+      <input type="text" name="title" placeholder="Project Status Report">
+    </label>
+    <div class="row">
+      <label>Reporting period <span class="muted">(optional)</span>
+        <input type="text" name="period" placeholder="e.g. Week 52, Sprint 14">
+      </label>
+      <label>Status as of
+        <input type="date" name="as_of" value="{{ today }}">
+      </label>
+    </div>
+    <button type="submit" class="btn primary">Upload &amp; continue</button>
+  </form>
+
+  <details class="help">
+    <summary>What columns does the file need?</summary>
+    <p>Required: a <b>task</b> name and a <b>status</b>. Optional but recommended: owner,
+      project/workstream, priority, due date, % complete, and notes. Column names don't
+      have to match exactly; you can pick them on the next screen.</p>
+    <p>Statuses such as <i>Closed</i>, <i>WIP</i>, <i>In review</i>, <i>To do</i>, or
+      <i>Stuck</i> are grouped into Done, In Progress, Not Started, On Hold, and Blocked.</p>
+    <p><a href="{{ url_for('sample') }}">Download a sample CSV</a> to try it out.</p>
+  </details>
+</section>
+{% endblock %}

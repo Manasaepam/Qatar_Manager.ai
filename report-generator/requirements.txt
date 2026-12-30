@@ -1,0 +1,5 @@
+flask>=3.1
+pandas>=3.0
+openpyxl>=3.1
+reportlab>=5.0
+matplotlib>=3.10
