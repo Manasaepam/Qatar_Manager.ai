@@ -1,4 +1,8 @@
-# Python Calculator
+# Qatar_Manager.ai
+
+Repository for manager.ai projects and tools.
+
+## Python Calculator
 
 A simple Python project with functions for adding, subtracting, and multiplying two numbers.
 
